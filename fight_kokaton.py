@@ -141,6 +141,35 @@ class Bomb:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """
+    爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発画像Surfaceのリストを生成し，初期位置・寿命を設定する
+        引数 bomb：爆発する爆弾（Bombインスタンス）
+        """
+        img = pg.image.load("fig/explosion.gif")
+        # 元画像と上下左右に反転した画像をリストに格納
+        self.imgs = [img, pg.transform.flip(img, True, True)]
+        self.img = self.imgs[0]
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center  # 爆発の中心を爆弾の位置にする
+        self.life = 50  # 表示時間（爆発時間）
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発経過時間lifeを1減算し，正の間は画像を切り替えて爆発を演出する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            # 数フレームごとに画像を切り替える（チラチラしないように）
+            self.img = self.imgs[(self.life // 5) % 2]
+            screen.blit(self.img, self.rct)
+
+
 class Score:
     """
     打ち落とした爆弾の数を表示するクラス
@@ -172,6 +201,7 @@ def main():
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]  # NUM_OF_BOMBS個の爆弾リスト
     beams = []  # ビームを複数扱うための空リスト
+    explosions = []  # 爆発エフェクトを複数扱うための空リスト
     score = Score()  # スコア表示用インスタンス
     clock = pg.time.Clock()
     tmr = 0
@@ -202,6 +232,7 @@ def main():
                 if beam.rct.colliderect(bomb.rct):
                     # ビームと爆弾が衝突した要素はNoneとする
                     beams[j] = None
+                    explosions.append(Explosion(bomb))  # 爆発エフェクトを追加
                     bombs[i] = None
                     score.score += 1  # スコアを1点アップ
                     bird.change_img(6, screen)  # こうかとんが喜ぶエフェクト
@@ -212,6 +243,8 @@ def main():
         bombs = [bomb for bomb in bombs if bomb is not None]
         # Noneでなく，かつ画面内にあるBeamインスタンスだけのリストに更新
         beams = [beam for beam in beams if beam is not None and check_bound(beam.rct) == (True, True)]
+        # lifeが0より大きいExplosionインスタンスだけのリストに更新
+        explosions = [exp for exp in explosions if exp.life > 0]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -219,6 +252,8 @@ def main():
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
+        for exp in explosions:
+            exp.update(screen)
         score.update(screen)
         pg.display.update()
         tmr += 1
