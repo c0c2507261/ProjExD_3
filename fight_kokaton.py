@@ -2,7 +2,6 @@ import math
 import os
 import random
 import sys
-import time
 import pygame as pg
 
 
@@ -228,9 +227,21 @@ def main():
                 fonto = pg.font.Font(None, 80)  # Game Over表示用フォント
                 txt = fonto.render("Game Over", True, (255, 0, 0))
                 screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
+                # リトライ／終了の操作案内を表示
+                fonto2 = pg.font.Font(None, 40)
+                txt2 = fonto2.render("Press R to Retry / Q to Quit", True, (255, 255, 255))
+                screen.blit(txt2, [WIDTH//2-220, HEIGHT//2 + 80])
                 pg.display.update()
-                time.sleep(1)
-                return
+                # キー入力待ちループ：Rでリトライ，Qで終了
+                while True:
+                    for event in pg.event.get():
+                        if event.type == pg.QUIT:
+                            return
+                        if event.type == pg.KEYDOWN:
+                            if event.key == pg.K_q:
+                                return
+                            if event.key == pg.K_r:
+                                return main()  # ゲームを最初からやり直す
             for j, beam in enumerate(beams):
                 if beam is None:
                     continue
